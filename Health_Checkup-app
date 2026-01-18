@@ -1,0 +1,326 @@
+import java.util.Scanner;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Health_Checkup {
+    public static void main() {
+        Scanner sc = new Scanner(System.in);
+        speak("Hi Doctor!");
+        
+        System.out.print("Doctor please enter your name here: ");
+        speak("Doctor please enter your name here");
+        String name = sc.nextLine().trim();
+
+        System.out.print("Doctor, how many patients would you prefer to check? ");
+        speak("Doctor, how many patients would you prefer to check");
+        int n = 0;
+        try {
+            n = Integer.parseInt(sc.nextLine().trim());
+            if (n <= 0) {
+                speak("No patients to check. Exiting.");
+                sc.close();
+                return;
+            }
+        } catch (NumberFormatException e) {
+            speak("Invalid number. Exiting.");
+            sc.close();
+            return;
+        }
+
+        List<Patient> patients = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            Patient p = collectPatientData(sc, i + 1);
+            patients.add(p);
+        }
+
+        analyzePatients(patients);
+        speak("Analysis complete. Thank you Doctor.");
+
+        sc.close();
+    }
+
+    public static Patient collectPatientData(Scanner sc, int patientNum) {
+        Patient p = new Patient();
+        speak("Patient " + patientNum);
+
+        // Age
+        safeIntInput(sc, "Please tell your age: ", "age", p);
+
+        // Sex
+        System.out.print("Please tell your sex: ");
+        speak("Please tell your sex");
+        p.sex = sc.nextLine().trim();
+
+        // Medical History
+        System.out.print("Please tell your medical history (if any). Type Nil if none: ");
+        speak("Please tell your medical history. Type Nil if none");
+        p.medicalHistory = sc.nextLine().trim();
+        if (!p.medicalHistory.equalsIgnoreCase("Nil")) {
+            speak("Noted medical history: " + p.medicalHistory);
+        }
+
+        // Stress
+        safeIntInput(sc, "Please rate your stress level (1-10): ", "stressLevel", p);
+
+        // Cholesterol
+        safeIntInput(sc, "Please tell your total cholesterol level (in mg/dL): ", "cholesterol", p);
+
+        // Sleep
+        safeFloatInput(sc, "Please tell your approximate sleep hours per night: ", "sleepHours", p);
+
+        // Blood Glucose
+        safeIntInput(sc, "Please tell your fasting blood glucose level (in mg/dL): ", "bloodGlucose", p);
+
+        System.out.println("For better examining, test Pulse Oximetry and ABG Test");
+        speak("Requested: Pulse Oximetry and ABG Test");
+
+        // HR
+        safeDoubleInput(sc, "Your Heart Rate is: ", "hr", p);
+
+        // PaO2
+        safeDoubleInput(sc, "Your Oxygen Level (PaO2 mmHg): ", "paO2", p);
+
+        // Height
+        safeIntInput(sc, "Please tell your height (in centimetres): ", "height", p);
+
+        // Weight
+        safeFloatInput(sc, "Please tell your weight (in kilograms): ", "weight", p);
+
+        return p;
+    }
+
+    public static void safeIntInput(Scanner sc, String prompt, String field, Patient p) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                speak(prompt);
+                int val = Integer.parseInt(sc.nextLine().trim());
+                if (field.equals("stressLevel") && (val < 1 || val > 10)) {
+                    speak("Invalid stress level. Setting to 5.");
+                    val = 5;
+                } else if (val < 0) {
+                    speak("Invalid negative value. Try again.");
+                    continue;
+                }
+                setIntField(p, field, val);
+                return;
+            } catch (NumberFormatException e) {
+                speak("Invalid number. Please try again.");
+            }
+        }
+    }
+
+    public static void safeFloatInput(Scanner sc, String prompt, String field, Patient p) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                speak(prompt);
+                float val = Float.parseFloat(sc.nextLine().trim());
+                if (val < 0) {
+                    speak("Invalid negative value. Try again.");
+                    continue;
+                }
+                setFloatField(p, field, val);
+                return;
+            } catch (NumberFormatException e) {
+                speak("Invalid number. Please try again.");
+            }
+        }
+    }
+
+    public static void safeDoubleInput(Scanner sc, String prompt, String field, Patient p) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                speak(prompt);
+                double val = Double.parseDouble(sc.nextLine().trim());
+                if (val < 0) {
+                    speak("Invalid negative value. Try again.");
+                    continue;
+                }
+                setDoubleField(p, field, val);
+                return;
+            } catch (NumberFormatException e) {
+                speak("Invalid number. Please try again.");
+            }
+        }
+    }
+
+    public static void setIntField(Patient p, String field, int val) {
+        switch (field) {
+            case "age": p.age = val; break;
+            case "stressLevel": p.stressLevel = val; break;
+            case "cholesterol": p.cholesterol = val; break;
+            case "bloodGlucose": p.bloodGlucose = val; break;
+            case "height": p.height = val; break;
+        }
+    }
+
+    public static void setFloatField(Patient p, String field, float val) {
+        if (field.equals("sleepHours")) p.sleepHours = val;
+        else if (field.equals("weight")) p.weight = val;
+    }
+
+    public static void setDoubleField(Patient p, String field, double val) {
+        if (field.equals("hr")) p.hr = val;
+        else if (field.equals("paO2")) p.paO2 = val;
+    }
+
+    public static void analyzePatients(List<Patient> patients) {
+        int young = 0, middle = 0, old = 0;
+        for (int i = 0; i < patients.size(); i++) {
+            Patient p = patients.get(i);
+            if (p.age >= 18 && p.age <= 39) young++;
+            else if (p.age >= 40 && p.age <= 59) middle++;
+            else if (p.age >= 60) old++;
+
+            printAssessment(i + 1, p);
+        }
+        speak("Age groups: 18-39: " + young + ", 40-59: " + middle + ", 60+: " + old);
+    }
+
+    public static void printAssessment(int num, Patient p) {
+        // Stress
+        String stressStatus = getStressStatus(p.stressLevel);
+        speak("Patient " + num + " Stress: " + p.stressLevel + "/10 (" + stressStatus + ")");
+        if (p.stressLevel > 6) {
+            speak("WARNING: High stress for patient " + num + ". Recommend management.");
+            printMedicine("High Stress");
+        }
+
+        // Cholesterol
+        String cholStatus = getCholStatus(p.cholesterol);
+        speak("Patient " + num + " Cholesterol: " + p.cholesterol + " mg/dL (" + cholStatus + ")");
+        if (p.cholesterol >= 240) {
+            speak("WARNING: High cholesterol patient " + num);
+            printMedicine("High Cholesterol");
+        } else if (p.cholesterol >= 200) {
+            speak("CAUTION: Borderline cholesterol patient " + num);
+        }
+
+        // Sleep
+        String sleepStatus = getSleepStatus(p.sleepHours);
+        speak("Patient " + num + " Sleep: " + p.sleepHours + " hrs (" + sleepStatus + ")");
+        if (p.sleepHours < 6) {
+            speak("WARNING: Insufficient sleep patient " + num);
+            printMedicine("Sleep Disorder");
+        }
+
+        // Glucose
+        String glucoseStatus = getGlucoseStatus(p.bloodGlucose);
+        speak("Patient " + num + " Glucose: " + p.bloodGlucose + " mg/dL (" + glucoseStatus + ")");
+        if (p.bloodGlucose >= 126) {
+            speak("WARNING: Diabetes suspect patient " + num);
+            printMedicine("Diabetes");
+        } else if (p.bloodGlucose >= 100) {
+            speak("CAUTION: Prediabetic patient " + num);
+        }
+
+        // HR
+        assessHR(num, p.hr, p.stressLevel);
+
+        // PaO2
+        String o2Status = getO2Status(p.paO2);
+        speak("Patient " + num + " Oxygen: " + o2Status);
+
+        if (p.paO2 < 75 && (p.hr < 60 || p.hr > 100)) {
+            speak("ALERT! Patient " + num + " to ICU");
+        }
+
+        // BMI
+        double bmi = calculateBMI(p.weight, p.height);
+        speak("Patient " + num + " BMI: " + String.format("%.1f", bmi));
+        String weightCat = getWeightCategory(bmi);
+        speak("Patient " + num + " Weight: " + weightCat);
+        if (bmi < 18.5 || bmi >= 30) {
+            speak("WARNING: Nutrition consult patient " + num);
+            if (bmi >= 30) printMedicine("Obesity");
+        }
+    }
+
+    // Simple assessment methods (original logic preserved)
+    public static String getStressStatus(int level) {
+        if (level <= 3) return "Low";
+        else if (level <= 6) return "Moderate";
+        else if (level <= 8) return "High";
+        return "Severe";
+    }
+
+    public static String getCholStatus(int chol) {
+        if (chol < 200) return "Desirable";
+        else if (chol < 240) return "Borderline High";
+        return "High";
+    }
+
+    public static String getSleepStatus(float hours) {
+        if (hours < 6) return "Insufficient";
+        else if (hours <= 8) return "Adequate";
+        return "Excessive";
+    }
+
+    public static String getGlucoseStatus(int glucose) {
+        if (glucose < 100) return "Normal";
+        else if (glucose < 126) return "Prediabetic";
+        return "Diabetic";
+    }
+
+    public static String getO2Status(double pao2) {
+        if (pao2 < 40) return "Severe Hypoxemia";
+        else if (pao2 <= 59) return "Moderate Hypoxemia";
+        else if (pao2 <= 74) return "Mild Hypoxemia";
+        else if (pao2 <= 100) return "Normal";
+        return "Out of range";
+    }
+
+    public static double calculateBMI(float weight, int heightCm) {
+        double h = heightCm / 100.0;
+        return weight / (h * h);
+    }
+
+    public static String getWeightCategory(double bmi) {
+        if (bmi < 18.5) return "Underweight";
+        else if (bmi < 25) return "Normal";
+        else if (bmi < 30) return "Overweight";
+        return "Obese";
+    }
+
+    public static void assessHR(int num, double hr, int stress) {
+        if (hr < 60) {
+            speak("Patient " + num + ": Bradycardia");
+            speak("Causes: Sinus Node, Heart Block, Hypothyroidism, Electrolytes");
+            printMedicine("Bradycardia");
+        } else if (hr <= 100) {
+            speak("Patient " + num + ": Normal Heart Rate");
+        } else {
+            speak("Patient " + num + ": Tachycardia");
+            speak("Causes: Sinus Tach, SVT, VT, Stress etc.");
+            if (stress > 6) speak("NOTE: Stress contributing");
+            printMedicine("Tachycardia");
+        }
+    }
+
+    // Stub replacements
+    public static void speak(String text) {
+        System.out.println(text);  // TTS stub - prints instead
+    }
+
+    public static void printMedicine(String condition) {
+        System.out.println("Recommended for " + condition + ": Consult doctor for meds (e.g., lifestyle changes).");  // Stub
+        // Image stubs omitted - console only
+    }
+}
+
+// Simple Patient class for BlueJ
+class Patient {
+    int age, height, stressLevel, cholesterol, bloodGlucose;
+    float weight, sleepHours;
+    double hr, paO2;
+    String sex, medicalHistory;
+
+    // Defaults
+    Patient() {
+        age = 0; height = 0; stressLevel = 0; cholesterol = 0; bloodGlucose = 0;
+        weight = 0f; sleepHours = 0f; hr = 0; paO2 = 0;
+        sex = ""; medicalHistory = "";
+    }
+}
